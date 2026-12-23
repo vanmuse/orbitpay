@@ -1,0 +1,50 @@
+OrbitPay · Stellar testnet demo
+  rpc         https://soroban-testnet.stellar.org
+  wasm        ../target/wasm32v1-none/release/orbitpay.wasm (22218 bytes)
+  sha256      448ca76d1d14f01cc46076de61d48c206284b26411721fe1bb6943a973c4ac5a
+
+1. fund throwaway testnet accounts
+  deployer    GA7DS6SERORXYQM7ZDSDRUQPNVGKQER3Z4YM63ZUY3KXPRD5NSM4UTB3
+  subscriber  GDZ5WOQYMSKOAK66RRKBEJNQDXPQ5PWMVSLKEV3U46OGWHLS627OH35K
+  merchant    GAGMXFXKKT7IS4TARV5EERNO62PR67RCZSS3CA3UJB77YFZ2WWYHLQ7P
+
+2. install the contract wasm
+  ✔ upload wasm: f33d83528472afb21aa40b0c2aeac094212beb19a6036cdd90078055f9b7c627 (ledger 6395785)
+  ✔ network holds byte-identical wasm (22218 bytes)
+
+3. deploy a contract instance (the constructor pins the asset)
+  settling in CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC (XLM Stellar Asset Contract)
+  ✔ contract  CCNVQSZIPSUT63U37EPZ5TWOGBIBF2BQZD47YGXLOKZL56UPHVZQ5MEU
+  ✔ deploy    74233e98a50735988340aa59c7ece42ff34426b73e025034e7de6a83f8494fac (ledger 6395786)
+
+4. subscriber opens a plan: 0.1 XLM every 8 ledgers (40s), 3 periods
+  ✔ subscribe de75c0f38ac959754ef0d1f18c87752d3ea84f831b48aaa9ff7889295d8dca9a (ledger 6395787)
+  escrow      0.3 XLM prepaid for 3 periods
+
+5. a charge before the period elapses is refused on-chain
+  next charge opens at ledger 6395795, simulated at 6395787
+  ✔ refused: TooEarly (contract error #5)
+  escrow unchanged: 0.3 XLM
+
+6.1 period due: the merchant charges it with its own signature
+  ✔ pull      3163957b4bb5cf25fc086b20aa92f3634f5c55951e0451579a3678f73f3253d6 (ledger 6395796)
+  paid so far 0.1 XLM, 2 periods left, escrow 0.2 XLM
+
+6.2 period due: the merchant charges it with its own signature
+  ✔ pull      815de520391183b24791bc07d83a6c05b43917b38d8245878c5e85c08ce93a4b (ledger 6395805)
+  paid so far 0.2 XLM, 1 periods left, escrow 0.1 XLM
+
+7. subscriber cancels and gets the unpaid periods back
+  ✔ cancel    c0bd4528dfb8bb7a01ac69fa3adfb5049d984664522742b2584de6379c449045 (ledger 6395806)
+  refunded 1 unpaid period(s) = 0.1 XLM; plan status Cancelled, escrow 0 XLM
+
+8. re-read every recorded transaction from the network
+  upload    f33d83528472afb21aa40b0c2aeac094212beb19a6036cdd90078055f9b7c627 → SUCCESS (ledger 6395785)
+  deploy    74233e98a50735988340aa59c7ece42ff34426b73e025034e7de6a83f8494fac → SUCCESS (ledger 6395786)
+  subscribe de75c0f38ac959754ef0d1f18c87752d3ea84f831b48aaa9ff7889295d8dca9a → SUCCESS (ledger 6395787)
+  pull      3163957b4bb5cf25fc086b20aa92f3634f5c55951e0451579a3678f73f3253d6 → SUCCESS (ledger 6395796)
+  pull      815de520391183b24791bc07d83a6c05b43917b38d8245878c5e85c08ce93a4b → SUCCESS (ledger 6395805)
+  cancel    c0bd4528dfb8bb7a01ac69fa3adfb5049d984664522742b2584de6379c449045 → SUCCESS (ledger 6395806)
+
+Done. On-chain record written to ../deployments/testnet.json
+Contract: https://stellar.expert/explorer/testnet/contract/CCNVQSZIPSUT63U37EPZ5TWOGBIBF2BQZD47YGXLOKZL56UPHVZQ5MEU

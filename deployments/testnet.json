@@ -1,0 +1,75 @@
+{
+  "network": "testnet",
+  "rpc": "https://soroban-testnet.stellar.org",
+  "contractId": "CCNVQSZIPSUT63U37EPZ5TWOGBIBF2BQZD47YGXLOKZL56UPHVZQ5MEU",
+  "wasm": {
+    "path": "target/wasm32v1-none/release/orbitpay.wasm",
+    "bytes": 22218,
+    "sha256": "448ca76d1d14f01cc46076de61d48c206284b26411721fe1bb6943a973c4ac5a"
+  },
+  "asset": {
+    "code": "XLM",
+    "sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+  },
+  "plan": {
+    "amountStroops": "1000000",
+    "amountXlm": 0.1,
+    "periodLedgers": 8,
+    "periods": 3,
+    "subscriber": "GDZ5WOQYMSKOAK66RRKBEJNQDXPQ5PWMVSLKEV3U46OGWHLS627OH35K",
+    "merchant": "GAGMXFXKKT7IS4TARV5EERNO62PR67RCZSS3CA3UJB77YFZ2WWYHLQ7P"
+  },
+  "transactions": [
+    {
+      "label": "upload",
+      "hash": "f33d83528472afb21aa40b0c2aeac094212beb19a6036cdd90078055f9b7c627",
+      "ledger": 6395785,
+      "status": "SUCCESS"
+    },
+    {
+      "label": "deploy",
+      "hash": "74233e98a50735988340aa59c7ece42ff34426b73e025034e7de6a83f8494fac",
+      "ledger": 6395786,
+      "status": "SUCCESS"
+    },
+    {
+      "label": "subscribe",
+      "hash": "de75c0f38ac959754ef0d1f18c87752d3ea84f831b48aaa9ff7889295d8dca9a",
+      "ledger": 6395787,
+      "status": "SUCCESS"
+    },
+    {
+      "label": "pull",
+      "hash": "3163957b4bb5cf25fc086b20aa92f3634f5c55951e0451579a3678f73f3253d6",
+      "ledger": 6395796,
+      "status": "SUCCESS"
+    },
+    {
+      "label": "pull",
+      "hash": "815de520391183b24791bc07d83a6c05b43917b38d8245878c5e85c08ce93a4b",
+      "ledger": 6395805,
+      "status": "SUCCESS"
+    },
+    {
+      "label": "cancel",
+      "hash": "c0bd4528dfb8bb7a01ac69fa3adfb5049d984664522742b2584de6379c449045",
+      "ledger": 6395806,
+      "status": "SUCCESS"
+    }
+  ],
+  "explorer": {
+    "contract": "https://stellar.expert/explorer/testnet/contract/CCNVQSZIPSUT63U37EPZ5TWOGBIBF2BQZD47YGXLOKZL56UPHVZQ5MEU",
+    "transactions": [
+      "https://stellar.expert/explorer/testnet/tx/f33d83528472afb21aa40b0c2aeac094212beb19a6036cdd90078055f9b7c627",
+      "https://stellar.expert/explorer/testnet/tx/74233e98a50735988340aa59c7ece42ff34426b73e025034e7de6a83f8494fac",
+      "https://stellar.expert/explorer/testnet/tx/de75c0f38ac959754ef0d1f18c87752d3ea84f831b48aaa9ff7889295d8dca9a",
+      "https://stellar.expert/explorer/testnet/tx/3163957b4bb5cf25fc086b20aa92f3634f5c55951e0451579a3678f73f3253d6",
+      "https://stellar.expert/explorer/testnet/tx/815de520391183b24791bc07d83a6c05b43917b38d8245878c5e85c08ce93a4b",
+      "https://stellar.expert/explorer/testnet/tx/c0bd4528dfb8bb7a01ac69fa3adfb5049d984664522742b2584de6379c449045"
+    ]
+  },
+  "scheduleEnforcement": {
+    "pullBeforeThePeriodElapsed": "TooEarly (contract error #5)"
+  },
+  "ranAt": "2026-12-23T05:11:30.987Z"
+}
