@@ -1,0 +1,287 @@
+{
+  "network": "testnet",
+  "ranAt": "2026-12-24T03:08:52.771Z",
+  "contractId": "CCNVQSZIPSUT63U37EPZ5TWOGBIBF2BQZD47YGXLOKZL56UPHVZQ5MEU",
+  "wallets": {
+    "subscriber": "GCYPPOGQPSKWMNLSYK6QLWEMYXLCNF3WF7B6SIVYWHSNY2QSQLGY6Z4C",
+    "merchant": "GAXSCFYRUBARH7SGL64HKZFYPPHTOZL5IWME4NCU2CXXLMGNN4DSNLQX",
+    "stranger": "GBPYUNKNNL3ZOAAGKUR7E57T5Z5F5I74ZGSKVL6FCQ47TZ5SYJOLMNBR",
+    "dustSubscriber": "GDFTF67LTC3BJ2XCSNG23R7FAXKJKITXHQZAZKPO4DUVQVWEQI5VCW3Z",
+    "dustMerchant": "GCY3DL5ZC5UWZIN2SFD6CTPNVNGKY4LL4C7UWUJR6W7SDN3ERNGZFUN5"
+  },
+  "plan": {
+    "amountStroops": "300000",
+    "periods": 3,
+    "periodLedgers": 8
+  },
+  "transactions": [
+    {
+      "label": "subscribe (fresh wallet)",
+      "hash": "22295efe60064458e5fd12e3527099b9f84092f78fc7aee047a22c126d4267aa",
+      "submit": "PENDING",
+      "status": "SUCCESS",
+      "ledger": 6411588,
+      "verifiedStatus": "SUCCESS"
+    },
+    {
+      "label": "resubmit subscribe envelope",
+      "hash": "22295efe60064458e5fd12e3527099b9f84092f78fc7aee047a22c126d4267aa",
+      "submit": "TRY_AGAIN_LATER",
+      "status": "SUCCESS",
+      "ledger": 6411588,
+      "verifiedStatus": "SUCCESS"
+    },
+    {
+      "label": "pull #1",
+      "hash": "cff92f613f669039410bff2476bb25bea0e054a6dbfbab664bf1ba62cbca379b",
+      "submit": "PENDING",
+      "status": "SUCCESS",
+      "ledger": 6411597,
+      "verifiedStatus": "SUCCESS"
+    },
+    {
+      "label": "pull #2",
+      "hash": "669797554cc522674d429fa52d0f043ccb6755f750c828805bd39d802bb42eda",
+      "submit": "PENDING",
+      "status": "SUCCESS",
+      "ledger": 6411606,
+      "verifiedStatus": "SUCCESS"
+    },
+    {
+      "label": "cancel",
+      "hash": "00d7e6401ee20142b3ec8f303c64bde67fa8d0ff7a1b9f3587ac9c5f7c995a25",
+      "submit": "PENDING",
+      "status": "SUCCESS",
+      "ledger": 6411607,
+      "verifiedStatus": "SUCCESS"
+    },
+    {
+      "label": "subscribe 1 stroop x 1 period",
+      "hash": "5042a04b647b8bc38319524539fbfbe05aec6bb9d443bbda46e7bf3bcf880954",
+      "submit": "PENDING",
+      "status": "SUCCESS",
+      "ledger": 6411609,
+      "verifiedStatus": "SUCCESS"
+    },
+    {
+      "label": "pull the 1 stroop period",
+      "hash": "edc18f9bf0c927d30c8a1e0cb5923eda81870bd25381f4b46326a8f3f7d3873a",
+      "submit": "PENDING",
+      "status": "SUCCESS",
+      "ledger": 6411614,
+      "verifiedStatus": "SUCCESS"
+    }
+  ],
+  "findings": [
+    {
+      "topic": "token() pins the native XLM SAC",
+      "expected": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "got": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "verdict": "pass"
+    },
+    {
+      "topic": "day_ledgers() = 17280",
+      "expected": 17280,
+      "got": 17280,
+      "verdict": "pass"
+    },
+    {
+      "topic": "plan() for an unknown pair",
+      "expected": "empty (None)",
+      "got": "null",
+      "verdict": "pass"
+    },
+    {
+      "topic": "escrow() for an unknown pair",
+      "expected": 0,
+      "got": "0",
+      "verdict": "pass"
+    },
+    {
+      "topic": "subscribe with zero amount",
+      "expected": "BadParams refused",
+      "got": "BadParams (contract error #1)",
+      "verdict": "pass"
+    },
+    {
+      "topic": "subscribe with negative amount",
+      "expected": "BadParams refused",
+      "got": "BadParams (contract error #1)",
+      "verdict": "pass"
+    },
+    {
+      "topic": "subscribe with zero period_ledgers",
+      "expected": "BadParams refused",
+      "got": "BadParams (contract error #1)",
+      "verdict": "pass"
+    },
+    {
+      "topic": "subscribe with zero periods",
+      "expected": "BadParams refused",
+      "got": "BadParams (contract error #1)",
+      "verdict": "pass"
+    },
+    {
+      "topic": "subscribe with periods over MAX_PERIODS (1000)",
+      "expected": "PeriodCapExceeded refused",
+      "got": "PeriodCapExceeded (contract error #7)",
+      "verdict": "pass"
+    },
+    {
+      "topic": "subscribe with amount * periods over i128",
+      "expected": "MathOverflow refused",
+      "got": "MathOverflow (contract error #6)",
+      "verdict": "pass"
+    },
+    {
+      "topic": "attach a valid non-ASCII memo (\"kopi \u2615 #1\") to a Soroban call",
+      "expected": "refused by Stellar core rule: Soroban transactions cannot have a memo",
+      "got": "Soroban transactions cannot have a memo",
+      "verdict": "pass"
+    },
+    {
+      "topic": "escrow after subscribe = amount * periods",
+      "expected": 900000,
+      "got": "900000",
+      "verdict": "pass"
+    },
+    {
+      "topic": "subscriber paid amount*periods out of its own fresh wallet (net of fee)",
+      "expected": 900000,
+      "got": "escrowed 900000 stroops + fee 59078 = 959078",
+      "verdict": "pass"
+    },
+    {
+      "topic": "resubmitting the exact signed subscribe envelope",
+      "expected": "harmless: network dedupes, same hash, plan and escrow count once",
+      "got": "RPC send status TRY_AGAIN_LATER; tx status SUCCESS; escrow 900000 stroops; remaining 3",
+      "verdict": "pass"
+    },
+    {
+      "topic": "second subscribe for the same pair",
+      "expected": "PlanExists (#2), simulation refused",
+      "got": "PlanExists (contract error #2)",
+      "verdict": "pass"
+    },
+    {
+      "topic": "pull before next_ledger",
+      "expected": "TooEarly (#5) refused by the contract",
+      "got": "TooEarly (contract error #5)",
+      "verdict": "pass"
+    },
+    {
+      "topic": "text memo over 28 bytes",
+      "expected": "rejected client-side",
+      "got": "Expects string or Uint8Array, max 28 bytes",
+      "verdict": "pass"
+    },
+    {
+      "topic": "7 emoji = exactly 28 UTF-8 bytes",
+      "expected": "accepted (28-byte limit counts bytes, not characters)",
+      "got": "accepted",
+      "verdict": "pass"
+    },
+    {
+      "topic": "8 emoji = 32 bytes",
+      "expected": "rejected (over 28 bytes)",
+      "got": "Expects string or Uint8Array, max 28 bytes",
+      "verdict": "pass"
+    },
+    {
+      "topic": "stranger calls pull(plan) with its own signature",
+      "expected": "refused: merchant auth required",
+      "got": "{\"stage\":\"threw\",\"error\":\"Transaction requires signatures from GAXSCFYRUBARH7SGL64HKZFYPPHTOZL5IWME4NCU2CXXLMGNN4DSNLQX. See `needsNonInvokerSigningBy` for details.\"}",
+      "verdict": "pass"
+    },
+    {
+      "topic": "stranger calls cancel(plan) with its own signature",
+      "expected": "refused: subscriber auth required",
+      "got": "{\"stage\":\"threw\",\"error\":\"Transaction requires signatures from GCYPPOGQPSKWMNLSYK6QLWEMYXLCNF3WF7B6SIVYWHSNY2QSQLGY6Z4C. See `needsNonInvokerSigningBy` for details.\"}",
+      "verdict": "pass"
+    },
+    {
+      "topic": "plan untouched after the stranger's attempts",
+      "expected": "Active, remaining 3, next_ledger unchanged, escrow 0.09 XLM",
+      "got": "status Active, remaining 3, next_ledger 6411596, escrow 900000",
+      "verdict": "pass"
+    },
+    {
+      "topic": "pull advances the plan",
+      "expected": "remaining 2, pulled = amount, next_ledger = pull ledger + period",
+      "got": "remaining 2, next_ledger 6411605 (pull ledger 6411597)",
+      "verdict": "pass"
+    },
+    {
+      "topic": "second pull straight after a successful pull",
+      "expected": "TooEarly (#5)",
+      "got": "TooEarly (contract error #5)",
+      "verdict": "pass"
+    },
+    {
+      "topic": "next_ledger is anchored to the pull that succeeded, not to subscribe",
+      "expected": "later of subscribe+8 and pull#1+8",
+      "got": "next_ledger 6411605; pull#1 at 6411597",
+      "verdict": "pass"
+    },
+    {
+      "topic": "second pull",
+      "expected": "remaining 1, pulled = 2*amount",
+      "got": "remaining 1, pulled 0.06 XLM",
+      "verdict": "pass"
+    },
+    {
+      "topic": "cancel refunds exactly the unpaid periods (net balance + fee)",
+      "expected": 300000,
+      "got": "net 291039 + fee 8961 = 300000",
+      "verdict": "pass"
+    },
+    {
+      "topic": "escrow is 0 after cancel",
+      "expected": 0,
+      "got": "0",
+      "verdict": "pass"
+    },
+    {
+      "topic": "merchant pulls after cancel",
+      "expected": "NotActive (#4)",
+      "got": "NotActive (contract error #4)",
+      "verdict": "pass"
+    },
+    {
+      "topic": "subscriber cancels twice",
+      "expected": "NotActive (#4), no second refund",
+      "got": "NotActive (contract error #4)",
+      "verdict": "pass"
+    },
+    {
+      "topic": "subscribe again on the same (subscriber, merchant) pair after cancel",
+      "expected": "unknown until tested; README says one plan per pair",
+      "got": "PlanExists (contract error #2)",
+      "verdict": "pass"
+    },
+    {
+      "topic": "what plan() shows after cancel",
+      "expected": "the cancelled plan stays in storage",
+      "got": "status Cancelled, remaining 0",
+      "verdict": "info"
+    },
+    {
+      "topic": "pulling the only period completes the plan",
+      "expected": "Status Completed, remaining 0, escrow 0",
+      "got": "status Completed, remaining 0, escrow 0",
+      "verdict": "pass"
+    },
+    {
+      "topic": "pull after the plan is completed",
+      "expected": "NotActive (#4)",
+      "got": "NotActive (contract error #4)",
+      "verdict": "pass"
+    }
+  ],
+  "summary": {
+    "checks": 34,
+    "pass": 33,
+    "info": 1,
+    "unexpected": 0
+  }
+}

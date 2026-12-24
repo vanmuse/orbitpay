@@ -84,6 +84,40 @@ lives in [`deployments/testnet.json`](deployments/testnet.json), and can be repl
 with `demo/demo.js`. The transcript of that run is in
 [`docs/demo-output.txt`](docs/demo-output.txt).
 
+## Dogfooding the live contract from a fresh wallet
+
+On 2026-12-24, throwaway wallets that had nothing to do with the deployer ran the app the way a
+stranger would, against the same deployed contract (`demo/dogfood.js`, testnet only, funded by
+friendbot):
+
+| What the user does | What happened | Evidence |
+| --- | --- | --- |
+| `subscribe` 0.03 XLM × 3 periods | 0.09 XLM escrowed, `remaining` 3 | `22295efe…d4267aa` (ledger 6411588) |
+| taps subscribe again (same signed envelope resent) | RPC answers `TRY_AGAIN_LATER`; same hash, plan and escrow counted once | `22295efe…` only |
+| taps subscribe again (new transaction, same pair) | refused: `PlanExists` (#2) | simulation |
+| merchant charges before the period elapses | refused: `TooEarly` (#5) | simulation |
+| waits one period, then `pull` | 0.03 XLM paid, `remaining` 2 | `cff92f61…cbca379b` (ledger 6411597) |
+| taps `pull` again straight away | refused: `TooEarly` (#5) | simulation |
+| waits one period, then `pull` again | 0.06 XLM paid in total, `remaining` 1 | `66979755…2bb42eda` (ledger 6411606) |
+| a stranger wallet calls `pull` / `cancel` once the period has elapsed | refused before signing: needs the merchant's / subscriber's signature | client check |
+| subscriber `cancel` | the one unpaid period (0.03 XLM) refunded in the same tx, escrow 0 | `00d7e640…5f7c995a25` (ledger 6411607) |
+| `pull` or `cancel` after cancel | refused: `NotActive` (#4) | simulation |
+| zero or negative amount, 0 periods, 0 period ledgers, 1001 periods, `amount * periods` over i128 | refused: `BadParams` (#1), `PeriodCapExceeded` (#7), `MathOverflow` (#6) | simulation |
+| a 1-stroop plan with 1 period | opens, pays out on its only `pull`, completes | `5042a04b…` → `edc18f9b…` |
+
+34 checks in that pass: 33 pass, 1 informational (a cancelled plan is still readable, with
+`status` Cancelled), 0 unexpected. All seven transactions were re-read from the network at the
+end of the run and independently confirmed on Horizon (SUCCESS, no memo, fees 59,078 stroops to
+subscribe, 9,003 per pull, 8,961 to cancel; the cancel's net balance delta 291,039 + fee 8,961 =
+the 300,000-stroop refund). Full transcript:
+[`docs/dogfood-output.txt`](docs/dogfood-output.txt); wallets, checks and every hash:
+[`deployments/dogfood-testnet.json`](deployments/dogfood-testnet.json); what it means for the
+product: [`docs/dogfood-notes.md`](docs/dogfood-notes.md).
+
+The pass surfaced three things worth knowing before using this for real: a cancelled pair cannot
+open a new plan, a Soroban transaction cannot carry a memo, and the schedule re-anchors on every
+successful pull. All three are written down under [Known limits and rough edges](#known-limits-and-rough-edges).
+
 ## Contract interface
 
 `contracts/orbitpay/src/lib.rs`
@@ -116,9 +150,11 @@ One plan per (subscriber, merchant) pair, keyed in persistent storage with an ex
 contracts/orbitpay/     the Soroban contract
   src/lib.rs            plan lifecycle, schedule enforcement, refunds, events
   src/test.rs           unit tests (funded accounts, full + partial + negative paths)
-demo/                   end-to-end demo on testnet (JS SDK, no CLI needed)
-deployments/            the on-chain record of the recorded run
-docs/                   demo transcript
+demo/                   end-to-end demos on testnet (JS SDK, no CLI needed)
+  demo.js               deploy → subscribe → pull → cancel, then re-read everything
+  dogfood.js            fresh-wallet pass against the already-deployed contract
+deployments/            on-chain records: testnet.json (demo run), dogfood-testnet.json (dogfood run)
+docs/                   transcripts (demo-output.txt, dogfood-output.txt) and dogfood-notes.md
 ```
 
 ## Build, test, run
@@ -137,6 +173,9 @@ cargo test -p orbitpay
 
 # 3. end-to-end demo: deploys to testnet, runs a full plan, then re-reads every tx from the network
 cd demo && npm install && node demo.js
+
+# 4. optional dogfood pass: fresh wallets against the already-live contract (no deploy, ~4 min)
+node dogfood.js
 ```
 
 The demo needs no keys and no CLI: it generates three throwaway keypairs, funds them from
@@ -144,6 +183,11 @@ friendbot, installs the wasm, deploys an instance, opens a plan, proves a premat
 refused, charges two periods, cancels, and finally re-reads every transaction from the network so
 the printed hashes are verified rather than merely claimed. It writes its record to
 `deployments/testnet.json`.
+
+`node dogfood.js` deploys nothing: it opens, charges, double-taps, cancels and completes plans on
+the live testnet contract with fresh throwaway wallets, waits out real periods (8 ledgers each),
+prints a pass/fail line per check and writes `deployments/dogfood-testnet.json` (overwriting the
+recorded run).
 
 Options: `node demo.js --amount 0.1 --periods 3 --period-ledgers 8`.
 
@@ -162,7 +206,8 @@ Options: `node demo.js --amount 0.1 --periods 3 --period-ledgers 8`.
 ## Design notes
 
 - **One plan per pair, on purpose.** It keeps keys simple, makes the escrow unambiguous, and stops
-  the classic accidental double-subscribe from taking two payments.
+  the classic accidental double-subscribe from taking two payments. A cancelled or completed pair
+  stays occupied — see Known limits.
 - **No owner, no admin key, no upgrade switch.** The contract has no privileged address: it cannot
   move escrowed funds anywhere except per the schedule the subscriber set, or back to the subscriber.
 - **Ledgers, not wall-clock.** Timestamps in Soroban are only as reliable as the network's
@@ -170,8 +215,39 @@ Options: `node demo.js --amount 0.1 --periods 3 --period-ledgers 8`.
 - **Overflow-checks on.** `amount * periods` and accumulated pulls are checked, so a plan cannot
   silently wrap.
 
+## Known limits and rough edges
+
+Found by the 2026-12-24 dogfood pass (`docs/dogfood-notes.md`) or by reading the contract; none of
+these loses user funds.
+
+- **A pair gets one plan, ever.** After `cancel` (verified) — and after completion (same check) —
+  the plan record stays in storage, so `subscribe` for the same subscriber and merchant answers
+  `PlanExists` (#2). A subscriber who cancelled cannot come back to the same merchant from the
+  same wallet; another wallet or merchant address works. Allowing a new plan once the old one is
+  Cancelled or Completed is queued in What is next; it needs a redeploy, so it is not in the live
+  contract.
+- **No memo on a Soroban transaction.** Stellar core refuses any Soroban transaction that carries
+  a memo (`Soroban transactions cannot have a memo`), so a user cannot tag a payment with an
+  invoice reference: the wallet/SDK refuses before it reaches the contract. References belong in
+  contract events (queued in What is next).
+- **The schedule re-anchors on every successful pull.** `next_ledger` is the ledger of the pull
+  just applied plus `period_ledgers`, not a fixed calendar from `subscribe`. A late charge pushes
+  the following periods later, and a merchant who skips a period cannot pull twice to catch up.
+- **A stranger can see a contract error before an auth error.** Simulation does not verify
+  signatures: before the period elapses a stranger's `pull` simulates to `TooEarly`. Once the call
+  would otherwise succeed, the client stops with "Transaction requires signatures from
+  <address>". The plan is untouched either way; signatures are checked at submission.
+- **Direct transfers are not credited.** Only `subscribe` moves funds into escrow. XLM sent to the
+  contract address outside the app is not tracked by any plan, and there is no sweep or admin key
+  to recover it (by reading `lib.rs`; not exercised on the live contract).
+- **`plan()` keeps returning a cancelled or completed plan** with `status` Cancelled/Completed,
+  `remaining` 0 and escrow 0 — read `status` rather than only checking whether `plan()` returns
+  something. (This is the one informational check of the dogfood pass.)
+
 ## What is next
 
+- let a pair open a new plan once its previous plan is Cancelled or Completed (today it would get
+  `PlanExists`)
 - a subscriber-signed "top up" that extends an existing plan without closing it
 - multiple simultaneous plans per pair, keyed by merchant and plan id
 - optional merchant metadata (invoice reference) in the `Pulled` event for accounting

@@ -4,7 +4,8 @@
   "private": true,
   "license": "MIT",
   "scripts": {
-    "demo": "node demo.js"
+    "demo": "node demo.js",
+    "dogfood": "node dogfood.js"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"

@@ -1,0 +1,158 @@
+OrbitPay dogfooding on testnet · contract CCNVQSZIPSUT63U37EPZ5TWOGBIBF2BQZD47YGXLOKZL56UPHVZQ5MEU
+
+subscriber GCYPPOGQPSKWMNLSYK6QLWEMYXLCNF3WF7B6SIVYWHSNY2QSQLGY6Z4C
+merchant   GAXSCFYRUBARH7SGL64HKZFYPPHTOZL5IWME4NCU2CXXLMGNN4DSNLQX
+stranger   GBPYUNKNNL3ZOAAGKUR7E57T5Z5F5I74ZGSKVL6FCQ47TZ5SYJOLMNBR
+
+A. baseline reads
+  [pass] token() pins the native XLM SAC
+      expected: CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC
+      got:      CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC
+  [pass] day_ledgers() = 17280
+      expected: 17280
+      got:      17280
+  [pass] plan() for an unknown pair
+      expected: empty (None)
+      got:      null
+  [pass] escrow() for an unknown pair
+      expected: 0
+      got:      0
+
+B. bad parameters get refused on-chain by the contract
+  [pass] subscribe with zero amount
+      expected: BadParams refused
+      got:      BadParams (contract error #1)
+  [pass] subscribe with negative amount
+      expected: BadParams refused
+      got:      BadParams (contract error #1)
+  [pass] subscribe with zero period_ledgers
+      expected: BadParams refused
+      got:      BadParams (contract error #1)
+  [pass] subscribe with zero periods
+      expected: BadParams refused
+      got:      BadParams (contract error #1)
+  [pass] subscribe with periods over MAX_PERIODS (1000)
+      expected: PeriodCapExceeded refused
+      got:      PeriodCapExceeded (contract error #7)
+  [pass] subscribe with amount * periods over i128
+      expected: MathOverflow refused
+      got:      MathOverflow (contract error #6)
+
+C. outsider subscriber opens a plan on the live contract
+  [pass] attach a valid non-ASCII memo ("kopi ☕ #1") to a Soroban call
+      expected: refused by Stellar core rule: Soroban transactions cannot have a memo
+      got:      Soroban transactions cannot have a memo
+  ✔ subscribe (fresh wallet): 22295efe60064458e5fd12e3527099b9f84092f78fc7aee047a22c126d4267aa (ledger 6411588, SUCCESS)
+  plan: amount 0.03 XLM, 8 ledgers/period, remaining 3, next_ledger 6411596, status Active
+  [pass] escrow after subscribe = amount * periods
+      expected: 900000
+      got:      900000
+  [pass] subscriber paid amount*periods out of its own fresh wallet (net of fee)
+      expected: 900000
+      got:      escrowed 900000 stroops + fee 59078 = 959078
+
+C2. double submit: the exact same signed subscribe envelope sent a second time
+  ✔ resubmit subscribe envelope: 22295efe60064458e5fd12e3527099b9f84092f78fc7aee047a22c126d4267aa (ledger 6411588, SUCCESS)
+  [pass] resubmitting the exact signed subscribe envelope
+      expected: harmless: network dedupes, same hash, plan and escrow count once
+      got:      RPC send status TRY_AGAIN_LATER; tx status SUCCESS; escrow 900000 stroops; remaining 3
+
+C3. double submit: subscribe clicked again as a new transaction
+  [pass] second subscribe for the same pair
+      expected: PlanExists (#2), simulation refused
+      got:      PlanExists (contract error #2)
+
+E. merchant charges before the period has elapsed
+  [pass] pull before next_ledger
+      expected: TooEarly (#5) refused by the contract
+      got:      TooEarly (contract error #5)
+
+F. memo edge cases
+  [pass] text memo over 28 bytes
+      expected: rejected client-side
+      got:      Expects string or Uint8Array, max 28 bytes
+  [pass] 7 emoji = exactly 28 UTF-8 bytes
+      expected: accepted (28-byte limit counts bytes, not characters)
+      got:      accepted
+  [pass] 8 emoji = 32 bytes
+      expected: rejected (over 28 bytes)
+      got:      Expects string or Uint8Array, max 28 bytes
+
+D. stranger wallet tries to charge / cancel the plan now that the period has elapsed
+  [pass] stranger calls pull(plan) with its own signature
+      expected: refused: merchant auth required
+      got:      {"stage":"threw","error":"Transaction requires signatures from GAXSCFYRUBARH7SGL64HKZFYPPHTOZL5IWME4NCU2CXXLMGNN4DSNLQX. See `needsNonInvokerSigningBy` for details."}
+  [pass] stranger calls cancel(plan) with its own signature
+      expected: refused: subscriber auth required
+      got:      {"stage":"threw","error":"Transaction requires signatures from GCYPPOGQPSKWMNLSYK6QLWEMYXLCNF3WF7B6SIVYWHSNY2QSQLGY6Z4C. See `needsNonInvokerSigningBy` for details."}
+  [pass] plan untouched after the stranger's attempts
+      expected: Active, remaining 3, next_ledger unchanged, escrow 0.09 XLM
+      got:      status Active, remaining 3, next_ledger 6411596, escrow 900000
+
+G. merchant charges period 1
+  ✔ pull #1: cff92f613f669039410bff2476bb25bea0e054a6dbfbab664bf1ba62cbca379b (ledger 6411597, SUCCESS)
+  plan: pulled 0.03 XLM, remaining 2, next_ledger 6411605, status Active
+  [pass] pull advances the plan
+      expected: remaining 2, pulled = amount, next_ledger = pull ledger + period
+      got:      remaining 2, next_ledger 6411605 (pull ledger 6411597)
+
+H. double submit: merchant taps pull again immediately
+  [pass] second pull straight after a successful pull
+      expected: TooEarly (#5)
+      got:      TooEarly (contract error #5)
+  [pass] next_ledger is anchored to the pull that succeeded, not to subscribe
+      expected: later of subscribe+8 and pull#1+8
+      got:      next_ledger 6411605; pull#1 at 6411597
+
+I. second period charge
+  ✔ pull #2: 669797554cc522674d429fa52d0f043ccb6755f750c828805bd39d802bb42eda (ledger 6411606, SUCCESS)
+  [pass] second pull
+      expected: remaining 1, pulled = 2*amount
+      got:      remaining 1, pulled 0.06 XLM
+
+J. subscriber cancels; the remaining period comes back
+  ✔ cancel: 00d7e6401ee20142b3ec8f303c64bde67fa8d0ff7a1b9f3587ac9c5f7c995a25 (ledger 6411607, SUCCESS)
+  plan: status Cancelled, remaining 0, escrow 0 XLM, subscriber balance delta 291039 stroops
+  [pass] cancel refunds exactly the unpaid periods (net balance + fee)
+      expected: 300000
+      got:      net 291039 + fee 8961 = 300000
+  [pass] escrow is 0 after cancel
+      expected: 0
+      got:      0
+  [pass] merchant pulls after cancel
+      expected: NotActive (#4)
+      got:      NotActive (contract error #4)
+  [pass] subscriber cancels twice
+      expected: NotActive (#4), no second refund
+      got:      NotActive (contract error #4)
+
+K. can the same pair open a new plan after cancelling?
+  [pass] subscribe again on the same (subscriber, merchant) pair after cancel
+      expected: unknown until tested; README says one plan per pair
+      got:      PlanExists (contract error #2)
+  [info] what plan() shows after cancel
+      expected: the cancelled plan stays in storage
+      got:      status Cancelled, remaining 0
+
+L. a 1-stroop plan on a different pair (completion path)
+  ✔ subscribe 1 stroop x 1 period: 5042a04b647b8bc38319524539fbfbe05aec6bb9d443bbda46e7bf3bcf880954 (ledger 6411609, SUCCESS)
+  dust plan: amount 1 stroop, next_ledger 6411613, remaining 1
+  ✔ pull the 1 stroop period: edc18f9bf0c927d30c8a1e0cb5923eda81870bd25381f4b46326a8f3f7d3873a (ledger 6411614, SUCCESS)
+  [pass] pulling the only period completes the plan
+      expected: Status Completed, remaining 0, escrow 0
+      got:      status Completed, remaining 0, escrow 0
+  [pass] pull after the plan is completed
+      expected: NotActive (#4)
+      got:      NotActive (contract error #4)
+
+M. re-read every recorded transaction from the network
+  subscribe (fresh wallet)                     22295efe60064458e5fd12e3527099b9f84092f78fc7aee047a22c126d4267aa → SUCCESS (ledger 6411588)
+  resubmit subscribe envelope                  22295efe60064458e5fd12e3527099b9f84092f78fc7aee047a22c126d4267aa → SUCCESS (ledger 6411588)
+  pull #1                                      cff92f613f669039410bff2476bb25bea0e054a6dbfbab664bf1ba62cbca379b → SUCCESS (ledger 6411597)
+  pull #2                                      669797554cc522674d429fa52d0f043ccb6755f750c828805bd39d802bb42eda → SUCCESS (ledger 6411606)
+  cancel                                       00d7e6401ee20142b3ec8f303c64bde67fa8d0ff7a1b9f3587ac9c5f7c995a25 → SUCCESS (ledger 6411607)
+  subscribe 1 stroop x 1 period                5042a04b647b8bc38319524539fbfbe05aec6bb9d443bbda46e7bf3bcf880954 → SUCCESS (ledger 6411609)
+  pull the 1 stroop period                     edc18f9bf0c927d30c8a1e0cb5923eda81870bd25381f4b46326a8f3f7d3873a → SUCCESS (ledger 6411614)
+
+verdicts: {"pass":33,"info":1}
+record: ../deployments/dogfood-testnet.json
